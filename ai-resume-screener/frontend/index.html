@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Resume Screener</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; max-width: 1000px; }
+    h1 { margin-bottom: 8px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    textarea { width: 100%; height: 300px; padding: 10px; font-family: monospace; font-size: 13px; }
+    button { padding: 10px 16px; font-size: 14px; cursor: pointer; }
+    .card { border: 1px solid #e0e0e0; padding: 12px; border-radius: 8px; margin-top: 16px; }
+    .muted { color: #555; }
+    .score { font-size: 22px; font-weight: bold; }
+    .tag { display: inline-block; background: #eef; padding: 4px 8px; border-radius: 999px; margin: 2px; }
+    .bullets li { margin-bottom: 6px; }
+    .small { font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>AI Resume Screener</h1>
+  <p class="muted">Paste your <b>Resume</b> and <b>Job Description</b>. Click <b>Screen</b> to get match score, missing keywords, and suggested bullets.</p>
+  <div class="row">
+    <div>
+      <h3>Resume</h3>
+      <textarea id="resume"></textarea>
+    </div>
+    <div>
+      <h3>Job Description</h3>
+      <textarea id="jd"></textarea>
+    </div>
+  </div>
+  <p>
+    <button id="btn">Screen</button>
+    <span class="small">Backend: http://127.0.0.1:8000</span>
+  </p>
+
+  <div id="out"></div>
+
+<script>
+const API_BASE = "http://127.0.0.1:8000";
+
+document.getElementById("btn").addEventListener("click", async () => {
+  const resume_text = document.getElementById("resume").value;
+  const job_text = document.getElementById("jd").value;
+  const out = document.getElementById("out");
+  out.innerHTML = "<div class='card'>Running...</div>";
+  try {
+    const res = await fetch(API_BASE + "/api/screen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ resume_text, job_text })
+    });
+    const data = await res.json();
+    out.innerHTML = `
+      <div class='card'>
+        <div class='score'>Match Score: ${data.match_score.toFixed(1)} / 100</div>
+        <h3>Missing Keywords</h3>
+        <div>${data.missing_keywords.map(k => `<span class='tag'>${k}</span>`).join(" ") || "<i>None prominent</i>"}</div>
+        <h3>Suggested Resume Bullets</h3>
+        <ul class='bullets'>${data.suggested_bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+        <h3>Top Overlaps</h3>
+        <div>${(data.top_overlaps||[]).map(k => `<span class='tag' style='background:#efe'>${k}</span>`).join(" ") || "<i>—</i>"}</div>
+        <details style="margin-top:10px">
+          <summary>Debug (terms)</summary>
+          <pre class='small'>${JSON.stringify(data.debug, null, 2)}</pre>
+        </details>
+      </div>
+    `;
+  } catch (e) {
+    out.innerHTML = "<div class='card'>Error: " + e + "</div>";
+  }
+});
+</script>
+</body>
+</html>
